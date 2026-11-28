@@ -24,6 +24,7 @@ lk impersonate
 lk impersonate status
 lk impersonate stop
 lk qualification
+lk qualification renew-at
 lk qualification start-approval-steps
 lk qualification versionate
 lk settings
