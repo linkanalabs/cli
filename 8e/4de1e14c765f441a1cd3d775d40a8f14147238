@@ -1,0 +1,21 @@
+internal/manifest/cli-manifest.json
+  s_a2d0b5660d8624::t_a4ebdd2ace6d0e 3-4,89-90,116-132,155,223,317,392,447,451,461,487-512,1478,1734,1750,2404,2431,2438,2504,2515,2579-2585,2628,3622,3783,3842,4344-4355,4382
+SURFACE.txt
+  s_a2d0b5660d8624::t_7158d9c20d2fa8 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8e4de1e14c765f441a1cd3d775d40a8f14147238",
+  "prompts": {},
+  "sessions": {
+    "s_a2d0b5660d8624": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01ceff8f-bb8c-41b5-9f23-b88421fc94b9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Leonardo Ventura <venturaleo95@gmail.com>"
+    }
+  }
+}
