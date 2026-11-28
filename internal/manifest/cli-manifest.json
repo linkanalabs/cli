@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
-  "generated_at": "2026-11-13T16:50:12Z",
-  "source": "linkanalabs/linkana@1efa66d253",
+  "generated_at": "2026-11-27T18:28:24Z",
+  "source": "linkanalabs/linkana@3b5b3a6efa",
   "endpoints": [
     {
       "command": [
@@ -86,8 +86,8 @@
         "document",
         "certificate-override"
       ],
-      "summary": "Update one Consulta document by hand, with the buyer's verdict and a file (Atualizar)",
-      "description": "Records the buyer's verdict and, optionally, a file on ONE Consulta (certificate) document — the same action as the 'Atualizar' button on a Consulta document. The positional id is the document id, taken from `supplier document list` (`type` Certificate). The file is the `signed_id` returned by `lk upload`. Only `clear` or `not_clear` is accepted; any other state answers 422 and nothing changes. A document in `processing` is updated in place and keeps its id; any other one is archived and a NEW version with a NEW id is created: the response `id` is the new one and `previous_document_id` the one you sent — use the new id from now on. DATES: `expires_on` and `renew_at` left out take the current ones, as the screen pre-fills them; then a `renew_at` that is blank or not after today, the current one included, is recalculated from the document type's renewal term (Renovação in the settings) for the verdict sent; send a future `renew_at` to keep your own date. Requires the reviewer role or above, and the user must belong to the document's review group when the group restricts its reviewers. SIDE EFFECTS: the approval steps of the supplier's qualifications are started automatically when the new verdict completes what they wait for. The global `skip_emails` flag does NOT silence the webhook the buyer may have configured for reviewed documents nor the supplier event, which still fire.",
+      "summary": "Update one Certificado document by hand, with the buyer's verdict and a file (Atualizar)",
+      "description": "Records the buyer's verdict and, optionally, a file on ONE Certificado (certificate) document — the same action as the 'Atualizar' button on a Certificado document. The positional id is the document id, taken from `supplier document list` (`type` Certificate). The file is the `signed_id` returned by `lk upload`. Only `clear` or `not_clear` is accepted; any other state answers 422 and nothing changes. A document in `processing` is updated in place and keeps its id; any other one is archived and a NEW version with a NEW id is created: the response `id` is the new one and `previous_document_id` the one you sent — use the new id from now on. DATES: `expires_on` and `renew_at` left out take the current ones, as the screen pre-fills them; then a `renew_at` that is blank or not after today, the current one included, is recalculated from the document type's renewal term (Renovação in the settings) for the verdict sent; send a future `renew_at` to keep your own date. Requires the reviewer role or above, and the user must belong to the document's review group when the group restricts its reviewers. SIDE EFFECTS: the approval steps of the supplier's qualifications are started automatically when the new verdict completes what they wait for. The global `skip_emails` flag does NOT silence the webhook the buyer may have configured for reviewed documents nor the supplier event, which still fire.",
       "method": "PATCH",
       "path": "/srm/documents/certificate_override/:id",
       "path_params": [
@@ -114,6 +114,23 @@
           "in": "body"
         },
         {
+          "name": "reviewer_refusal_reason",
+          "type": "string",
+          "required": false,
+          "desc": "Required when refusing a certificate whose responsible_party is supplier. Use one of the fixed refusal reasons; not needed when approving.",
+          "in": "body",
+          "enum": [
+            "Preenchimento incorreto do formulário",
+            "Documento com CNPJ errado",
+            "Documento expirado",
+            "Documento inválido",
+            "Informação diferente da solicitada",
+            "Não enviou informação obrigatória",
+            "Não preencheu os requisitos necessários",
+            "Documento indisponível"
+          ]
+        },
+        {
           "name": "expires_on",
           "type": "date",
           "required": false,
@@ -135,7 +152,7 @@
           "in": "body"
         }
       ],
-      "response": "200 with the final document: {id, previous_document_id, supplier_id, type, display_name, setting_document_id, state, should_resend, responsible_party, expires_on, renew_at, update_requested, new_requested_comment, supplier_related_party_id}. `previous_document_id` is the id you sent when a new version was created, null when the document in `processing` was updated in place. 422 {error} for a state other than clear or not_clear, an invalid date, or a `file` that is not a signed_id from `lk upload` — nothing changes. 404 Rails default {status, error} when the id is unknown, is not a Consulta, belongs to another buyer or the document is disabled. 403 {error} when the document is waiting for review (review it with `document review` instead), the user is outside the review group, or the role is below reviewer. 401 (empty body) when unauthenticated.",
+      "response": "200 with the final document: {id, previous_document_id, supplier_id, type, display_name, setting_document_id, state, should_resend, responsible_party, expires_on, renew_at, update_requested, new_requested_comment, supplier_related_party_id}. `previous_document_id` is the id you sent when a new version was created, null when the document in `processing` was updated in place. 422 {error} for a state other than clear or not_clear, an invalid date, a missing reviewer_refusal_reason when refusing a certificate assigned to the supplier, or a `file` that is not a signed_id from `lk upload` — nothing changes. 404 Rails default {status, error} when the id is unknown, is not a Certificado, belongs to another buyer or the document is disabled. 403 {error} when the document is waiting for review (review it with `document review` instead), the user is outside the review group, or the role is below reviewer. 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm/documents/certificate_override#update"
     },
@@ -203,7 +220,7 @@
         "expires-at"
       ],
       "summary": "Change the expiry date of one document (Vencimento)",
-      "description": "Sets the expiry date of ONE document — the same action as editing 'Vencimento' on the document page. The positional id is the document id, taken from `supplier document list`. Only the types whose page shows an expiry date accept it: a Formulário (`FormGroup`), and a Consulta (`Certificate`) — always when it was sent manually, and only while it has no date yet when the system collected it. Base pública (`Check`), Informações bancárias and FinancialStatement answer 403, since their page has no expiry date to show. Only a reviewed document accepts it (`clear`, `not_clear` or `informative`): one in `ready_to_review` or `processing` answers 403, and so does a Formulário, Informações bancárias or FinancialStatement document whose expiry date is already in the past — ask the supplier for a new version with `document request-update` instead. On those same types and on a Consulta collected from the supplier the new date must be after today. Requires the operator role or above, and the user must belong to the document's review group when the group restricts its reviewers. Sends no email. This changes ONE document once; to make the buyer's documents of a type expire a fixed number of days after each review, set `expires_on_in_days` with `settings document update-monitoring` instead of looping over this command.",
+      "description": "Sets the expiry date of ONE document — the same action as editing 'Vencimento' on the document page. The positional id is the document id, taken from `supplier document list`. Only the types whose page shows an expiry date accept it: a Formulário (`FormGroup`), and a Certificado (`Certificate`) — always when it was sent manually, and only while it has no date yet when the system collected it. Base pública (`Check`), Informações bancárias and FinancialStatement answer 403, since their page has no expiry date to show. Only a reviewed document accepts it (`clear`, `not_clear` or `informative`): one in `ready_to_review` or `processing` answers 403, and so does a Formulário, Informações bancárias or FinancialStatement document whose expiry date is already in the past — ask the supplier for a new version with `document request-update` instead. On those same types and on a Certificado collected from the supplier the new date must be after today. Requires the operator role or above, and the user must belong to the document's review group when the group restricts its reviewers. Sends no email. This changes ONE document once; to make the buyer's documents of a type expire a fixed number of days after each review, set `expires_on_in_days` with `settings document update-monitoring` instead of looping over this command.",
       "method": "PATCH",
       "path": "/srm/documents/expires_at/:id",
       "path_params": [
@@ -297,7 +314,7 @@
         "renew-at"
       ],
       "summary": "Change the renewal date of one document (Renovação)",
-      "description": "Sets the date when ONE document is renewed — the same action as editing 'Renovação' on the document page. The positional id is the document id, taken from `supplier document list`. Only a reviewed document accepts it (`clear`, `not_clear` or `informative`): one in `ready_to_review` or `processing` answers 403. Requires the operator role or above, and the user must belong to the document's review group when the group restricts its reviewers. Sends no email by itself. A date of today or earlier on a Consulta (certificate) makes the next daily renewal run renew it, as long as the supplier is connected: a new version is created and, when the Consulta is issued automatically, the Linkana queries the external source again — a new PAID lookup (Serasa, for one, is charged to the buyer's own contract). The document's next renewal then counts from that new lookup; the buyer's renewal setting does not change. This changes ONE document once; for a recurring rule across the buyer's documents of a type use `settings document update-monitoring` instead.",
+      "description": "Sets the date when ONE document is renewed — the same action as editing 'Renovação' on the document page. The positional id is the document id, taken from `supplier document list`. Only a reviewed document accepts it (`clear`, `not_clear` or `informative`): one in `ready_to_review` or `processing` answers 403. Requires the operator role or above, and the user must belong to the document's review group when the group restricts its reviewers. Sends no email by itself. A date of today or earlier on a Certificado (certificate) makes the next daily renewal run renew it, as long as the supplier is connected: a new version is created and, when the Certificado is issued automatically, the Linkana queries the external source again — a new PAID lookup (Serasa, for one, is charged to the buyer's own contract). The document's next renewal then counts from that new lookup; the buyer's renewal setting does not change. This changes ONE document once; for a recurring rule across the buyer's documents of a type use `settings document update-monitoring` instead.",
       "method": "PATCH",
       "path": "/srm/documents/renewals/:id",
       "path_params": [
@@ -372,7 +389,7 @@
         "review"
       ],
       "summary": "Review one document of a supplier (approve, refuse or mark as informative)",
-      "description": "Records the reviewer's decision on ONE document — the same action as the review screen (Revisar documentos). The positional id is the document id, taken from `supplier document list`. Only a document in `ready_to_review` can be reviewed: any other state is refused with 422 and nothing changes; to change a decision already taken, run `document revert-review` first and review again. `clear` approves, `not_clear` refuses and `informative` records the document without a verdict. On a refusal of a document the supplier is responsible for (`responsible_party` is `supplier`), `reviewer_refusal_reason` is mandatory; `should_resend` true asks the supplier to send it again. On an approval the refusal fields are ignored. Requires the operator role or above, and the user must belong to the document's review group when the group restricts its reviewers. SIDE EFFECTS: the approval steps of the supplier's qualifications are started automatically when the decision completes what they wait for, and the documents that depend on this one are refreshed. When the call empties the supplier's review queue and no document of the supplier is waiting to be resent (`should_resend`), the supplier's followers with review alerts enabled get an email. For buyers with automatic review feedback enabled, a `not_clear` with `should_resend` true opens a new version of the document for the supplier to send (the response is the reviewed document, with `should_resend` false), and when the call empties the review queue while documents still wait to be resent, the supplier's users get an email listing them; the review screen asks to confirm that finish, the CLI does not. The global `skip_emails` flag silences these emails; it does NOT silence the webhook the buyer may have configured for reviewed documents, which still fires.",
+      "description": "Records the reviewer's decision on ONE document — the same action as the review screen (Revisar documentos). The positional id is the document id, taken from `supplier document list`. Only a document in `ready_to_review` can be reviewed: any other state is refused with 422 and nothing changes; to change a decision already taken, run `document revert-review` first and review again. `clear` approves, `not_clear` refuses and `informative` records the document without a verdict. On a refusal of a document the supplier is responsible for (`responsible_party` is `supplier`), `reviewer_refusal_reason` is mandatory; `should_resend` true asks the supplier to send it again. On an approval the refusal fields are ignored. Requires the operator role or above, and the user must belong to the document's review group when the group restricts its reviewers. SIDE EFFECTS: the approval steps of the supplier's qualifications are started automatically when the decision completes what they wait for, and the documents that depend on this one are refreshed. When the call empties the supplier's review queue and no document of the supplier is waiting to be resent (`should_resend`), the supplier's followers with review alerts enabled get an email. A `not_clear` with `should_resend` true opens a new version of the document for the supplier to send (the response is the reviewed document, with `should_resend` false), and when the call empties the review queue while documents still wait to be resent, the supplier's users get an email listing them; the review screen asks to confirm that finish, the CLI does not. The global `skip_emails` flag silences these emails; it does NOT silence the webhook the buyer may have configured for reviewed documents, which still fires.",
       "method": "PATCH",
       "path": "/srm/review_documents/:id",
       "path_params": [
@@ -427,11 +444,11 @@
           "name": "expires_on",
           "type": "date",
           "required": false,
-          "desc": "Expiry date to record with the decision (YYYY-MM-DD). Omitted, the current expiry date is kept.",
+          "desc": "Expiry date to record with the decision (YYYY-MM-DD). Omitted on an approval of a document that has no expiry date and whose expiry the reviewer sets (form, bank information, financial statement or a certificate the supplier sent): the date the Linkana AI read is used when it is after today; when the AI read no date, today + the configured days (`expires_on_in_days`); when the date the AI read is today or earlier, the approval is refused with 422 and nothing changes, so send `expires_on`. An empty string approves without an expiry date. Omitted on any other decision, the current expiry date is kept.",
           "in": "body"
         }
       ],
-      "response": "200 with the document after the decision: {id, previous_document_id, supplier_id, type, display_name, setting_document_id, state, should_resend, responsible_party, expires_on, renew_at, update_requested, new_requested_comment, supplier_related_party_id}. 422 {error} when the document is not in `ready_to_review` (nothing changes — a repeated call answers this, so retrying is safe) or when the decision is invalid, e.g. a refusal without the mandatory reason. 404 Rails default {status, error} when the id is unknown, belongs to another buyer or the document is disabled. 403 {error} when the user is outside its review group, or the role is below operator. 401 (empty body) when unauthenticated.",
+      "response": "200 with the document after the decision: {id, previous_document_id, supplier_id, type, display_name, setting_document_id, state, should_resend, responsible_party, expires_on, renew_at, update_requested, new_requested_comment, supplier_related_party_id}. 422 {error} when the document is not in `ready_to_review` (nothing changes — a repeated call answers this, so retrying is safe) or when the decision is invalid, e.g. a refusal without the mandatory reason, or an approval without `expires_on` when the date the Linkana AI read is today or earlier. 404 Rails default {status, error} when the id is unknown, belongs to another buyer or the document is disabled. 403 {error} when the user is outside its review group, or the role is below operator. 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm/suppliers/review_documents#update"
     },
@@ -441,7 +458,7 @@
         "show"
       ],
       "summary": "Show what was sent on one document — the form answers, the data and the files to download",
-      "description": "Shows ONE document with what the supplier, the buyer or the external source sent on it — the same content as the document page. The positional id is the document id, taken from `supplier document list`. Use it to read a document before deciding with `document review`. The header fields are the ones of `supplier document list`, plus `sender_comment` (the note left when sending), `sent_at` and `skipped` (sending was waived or declined). The content depends on `type`: a Formulário (FormGroup) returns `answers`, one entry per visible question in the order of the form, each with the field `name` (the same name `document form-override` takes), the `question` shown to the supplier, the `answer`, the `comment` and its `files`; questions hidden by the form's visibility condition are left out. Every other type returns `data` and `files`: Informações bancárias (BankInformation) the bank account, Base pública (Check) the `responses` collected from the public source, Consulta (Certificate) the `metadata` returned by the lookup, and FinancialStatement the balance sheet and income statement figures. Each file carries a `url` that downloads it (follow the redirect, e.g. `curl -sL -o <file> <url>`) and STOPS WORKING FIVE MINUTES after this call — download right away, and run this command again for a fresh link. Requires the observer role or above. Read-only: no email, no event.",
+      "description": "Shows ONE document with what the supplier, the buyer or the external source sent on it — the same content as the document page. The positional id is the document id, taken from `supplier document list`. Use it to read a document before deciding with `document review`. The header fields are the ones of `supplier document list`, plus `sender_comment` (the note left when sending), `sent_at` and `skipped` (sending was waived or declined). The content depends on `type`: a Formulário (FormGroup) returns `answers`, one entry per visible question in the order of the form, each with the field `name` (the same name `document form-override` takes), the `question` shown to the supplier, the `answer`, the `comment` and its `files`; questions hidden by the form's visibility condition are left out. Every other type returns `data` and `files`: Informações bancárias (BankInformation) the bank account, Base pública (Check) the `responses` collected from the public source, Certificado (Certificate) the `metadata` returned by the lookup, and FinancialStatement the balance sheet and income statement figures. Each file carries a `url` that downloads it (follow the redirect, e.g. `curl -sL -o <file> <url>`) and STOPS WORKING FIVE MINUTES after this call — download right away, and run this command again for a fresh link. Requires the observer role or above. Read-only: no email, no event.",
       "method": "GET",
       "path": "/srm/documents/:id",
       "path_params": [
@@ -466,6 +483,32 @@
       "response": "200 with {id, email, name, role, buyer_id, is_staff}.",
       "auth": "pat",
       "controller": "my/identity#show"
+    },
+    {
+      "command": [
+        "qualification",
+        "renew-at"
+      ],
+      "summary": "Set or remove the expiry date of a qualification (validade da homologação)",
+      "description": "Sets, changes or removes the expiry date of ONE qualification — the same action as the 'Adicionar data de validade' / 'Editar validade' button on the qualification panel. The positional id is the qualification id, taken from the `qualifications` array of `supplier show`. Send a date (YYYY-MM-DD) to set or change it; send an empty string to remove it, which stops the automatic re-qualification of that supplier in that category. The date must be today or later: a past date is refused. WHAT THE DATE TRIGGERS: once the date arrives, the daily routine restarts the qualification (re-homologação) on its own, with the same side effects as `qualification versionate` — so setting TODAY on many qualifications means a mass re-qualification within the next 24 hours, including the emails to the followers of each supplier. Only the active cycle of a supplier in a category can be changed, never an archived one. Requires the operator role or above.",
+      "method": "PATCH",
+      "path": "/srm/qualifications_renewals/:id",
+      "path_params": [
+        "id"
+      ],
+      "body_root": "qualification",
+      "params": [
+        {
+          "name": "renew_at",
+          "type": "string",
+          "required": true,
+          "desc": "Expiry date as YYYY-MM-DD, today or later. An empty string removes the date.",
+          "in": "body"
+        }
+      ],
+      "response": "200 with {id, state, active, renew_at, supplier_id, supplier_category_id, category_id}. `renew_at` is the saved date as YYYY-MM-DD, or null when it was removed. `state` is one of `in_progress`, `approved`, `refused`. 422 {errors} when the date is in the past or not a valid date — nothing changes. 404 Rails default {status, error} when the id is unknown OR belongs to another buyer (the lookup is scoped to the caller's buyer). 403 {error} when the qualification is archived, is not the active cycle, or the role is below operator. 401 (empty body) when unauthenticated.",
+      "auth": "pat",
+      "controller": "srm/suppliers/qualifications_renewals#update"
     },
     {
       "command": [
@@ -1432,7 +1475,7 @@
           "name": "legal_entity",
           "type": "string",
           "required": false,
-          "desc": "Legal entity the category applies to. Defaults to PJ when omitted.",
+          "desc": "Legal entity the category applies to. Defaults to PJ when omitted. It cannot be changed after the category is created: to serve another type, create a new category.",
           "in": "body",
           "enum": [
             "PJ",
@@ -1688,7 +1731,7 @@
         "update"
       ],
       "summary": "Update a supplier category",
-      "description": "Updates a supplier category by its id (see `settings category list`). Only the fields you pass are changed. Monitoring/re-qualification settings are edited separately with `settings category update-monitoring`; risks (documents) are managed by a separate command. Requires the admin role or above.",
+      "description": "Updates a supplier category by its id (see `settings category list`). Only the fields you pass are changed. The legal entity is fixed at creation and is not accepted here. Monitoring/re-qualification settings are edited separately with `settings category update-monitoring`; risks (documents) are managed by a separate command. Requires the admin role or above.",
       "method": "PATCH",
       "path": "/srm_settings/categories/:id",
       "path_params": [
@@ -1702,21 +1745,9 @@
           "required": false,
           "desc": "New display name of the category (must be unique among the buyer's enabled categories)",
           "in": "body"
-        },
-        {
-          "name": "legal_entity",
-          "type": "string",
-          "required": false,
-          "desc": "Legal entity the category applies to. Changing it is rejected with 422 when the category already has an attached document whose applicability does not cover the new type (PJ needs national_pj, PF needs national_pf, INTERNATIONAL needs international) — detach the incompatible risks with `settings category risk delete` first.",
-          "in": "body",
-          "enum": [
-            "PJ",
-            "PF",
-            "INTERNATIONAL"
-          ]
         }
       ],
-      "response": "200 with the updated category in the same shape as `settings category show`. 422 {errors} on validation (e.g. blank or duplicate display_name, an invalid legal_entity, or a legal_entity change that leaves an attached document not covering the new type — detach it with `settings category risk delete` first); 404 Rails default {status, error} if the id is unknown; 404 Rails default {status, error} when the category belongs to another buyer (the lookup is scoped to the buyer, so it never confirms the record exists); 403 {error} when the policy denies access; 401 (empty body) when unauthenticated.",
+      "response": "200 with the updated category in the same shape as `settings category show`. 422 {errors} on validation (e.g. blank or duplicate display_name, or a legal_entity different from the current one); 404 Rails default {status, error} if the id is unknown; 404 Rails default {status, error} when the category belongs to another buyer (the lookup is scoped to the buyer, so it never confirms the record exists); 403 {error} when the policy denies access; 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm_settings/categories#update"
     },
@@ -2370,7 +2401,7 @@
         "list"
       ],
       "summary": "List the buyer's documents of every type in one place (one page per call; total comes in headers)",
-      "description": "Lists the buyer's documents across ALL four types in a single call — SettingForm (Formulário), SettingCheck (Base pública), SettingCertificate (Consulta) and SettingBankInformation (Informações bancárias). This is the only listing of documents in the CLI — the per-type listings it replaced were removed. Ordered by display_name. By default returns the enabled documents; pass --tab disabled to list the archived (disabled) ones instead. Each row carries `type` (the document's type identifier) and `type_humanize` (its label in the buyer's locale) so a mixed list stays unambiguous. Filters (all optional, combinable) go under the `search` key: `search[types][]` restricts to one or more types — repeat it, one per type; the accepted values are the `type` of each row (Formulário is Settings::SettingForm, Base pública is Settings::SettingCheck, Consulta is Settings::SettingCertificate, Informações bancárias is Settings::SettingBankInformation); `search[display_name]` is a partial (ILIKE) match on the name; `search[setting_grouper_id]` restricts to one review group (id from `settings setting-grouper list`). Rows always come back ordered by display_name. Requires the manager role or above. The response is PAGINATED: the body carries one page and the page metadata comes back in headers; use `--page N` to fetch a specific page, and `--format count` reads the buyer's TOTAL from the header.",
+      "description": "Lists the buyer's documents across ALL four types in a single call — SettingForm (Formulário), SettingCheck (Base pública), SettingCertificate (Certificado) and SettingBankInformation (Informações bancárias). This is the only listing of documents in the CLI — the per-type listings it replaced were removed. Ordered by display_name. By default returns the enabled documents; pass --tab disabled to list the archived (disabled) ones instead. Each row carries `type` (the document's type identifier) and `type_humanize` (its label in the buyer's locale) so a mixed list stays unambiguous. Filters (all optional, combinable) go under the `search` key: `search[types][]` restricts to one or more types — repeat it, one per type; the accepted values are the `type` of each row (Formulário is Settings::SettingForm, Base pública is Settings::SettingCheck, Certificado is Settings::SettingCertificate, Informações bancárias is Settings::SettingBankInformation); `search[display_name]` is a partial (ILIKE) match on the name; `search[setting_grouper_id]` restricts to one review group (id from `settings setting-grouper list`). Rows always come back ordered by display_name. Requires the manager role or above. The response is PAGINATED: the body carries one page and the page metadata comes back in headers; use `--page N` to fetch a specific page, and `--format count` reads the buyer's TOTAL from the header.",
       "method": "GET",
       "path": "/srm_settings/documents",
       "path_params": [],
@@ -2397,14 +2428,14 @@
         "show"
       ],
       "summary": "Show one document of any type by its id",
-      "description": "Shows one document of any of the four types — Formulário, Consulta, Base pública, Informações bancárias — by its id; get the id from `settings document list`. This is the unified read endpoint behind the new document screen — it accepts an id of any type, unlike the per-type `settings <type> show` commands, and returns the union of what those four used to return: the shared attributes plus the keys that only make sense for the type that came back (`type` and `type_humanize` disambiguate which one that is). A key missing from the payload is therefore normal — it means this type does not have it, or the caller's role does not see it — not an error to retry. Requires the manager role or above.",
+      "description": "Shows one document of any of the four types — Formulário, Certificado, Base pública, Informações bancárias — by its id; get the id from `settings document list`. This is the unified read endpoint behind the new document screen — it accepts an id of any type, unlike the per-type `settings <type> show` commands, and returns the union of what those four used to return: the shared attributes plus the keys that only make sense for the type that came back (`type` and `type_humanize` disambiguate which one that is). A key missing from the payload is therefore normal — it means this type does not have it, or the caller's role does not see it — not an error to retry. Requires the manager role or above.",
       "method": "GET",
       "path": "/srm_settings/documents/:id",
       "path_params": [
         "id"
       ],
       "params": [],
-      "response": "200 with the attributes every type shares — {id, display_name, disabled, national_pj, national_pf, international, setting_grouper_id, type, type_humanize, order, name, hint, renew_at_in_days, block_supplier_on_expiry, default_responsible_party, send_document_reviewed_event, webhook_reference} plus a nested setting_document_review {id, review_type, review_type_humanize, automatic_review_rule, on_supplier_skip, effective_on_supplier_skip, resend_on_refusal, expires_on_in_days} — `review_type_humanize` is the label the screen shows (`manual_review` reads as 'Humana'), `on_supplier_skip` is the stored rule for when the supplier refuses to send the document (`manual_review`, `automatic_approval` or `automatic_refusal`) — the value `update-review` writes and the one to send back —, `effective_on_supplier_skip` is the rule that actually applies and the one the screen shows: `automatic_approval` whenever `review_type` is `automatic_approval`, the stored `on_supplier_skip` otherwise; and `resend_on_refusal` is whether a review that refuses the document (reprovação) asks the supplier to send it again and `support_materials` — the support material (Material de apoio) the supplier sees under the hint, a list of {id, kind, label, url}, where `kind` is `link` or `file`, `url` is the external link or the attached file's download url, and a null `label` shows as 'visualize aqui'; it is an empty list on documents without support material. `name` is the fixed internal identifier of the document (e.g. CND_FEDERAL), not the editable label. `default_responsible_party` answers who fills the document by default and reads back as `supplier`, `buyer` or `external_source` — the last one meaning the Linkana issues the Consulta automatically from an external source, and it is assigned by the Linkana, never sent by a caller. A Consulta (certificate) also carries `fallback_responsible_party_rule` — what happens when the certificate cannot be issued at all (`mark_unavailable`, `supplier`, `buyer` or `refuse`; `mark_unavailable` only on CND_STATE and CDA_STATE), written by `settings document update-attrs`. An Informações bancárias document also carries `allow_pf_bank_account` — whether a PJ supplier may declare a PF (CPF) bank account on it —, written by `settings document update-attrs` too. The review `id` is what makes an update EDIT the review instead of replacing it, so read it here before any command that sends setting_document_review_attributes. SIX keys are conditional, and their absence is the document's type or the caller's role — never an error to retry: `fields` and `setting_document_review.grade_threshold` come only for a Formulário; `fallback_responsible_party_rule` only for a catalog CND_STATE, CDA_STATE or CENPROT whose default_responsible_party is not the supplier, with emission automation; `allow_pf_bank_account` only for an Informações bancárias document; `restriction_lists_export_csv_url` and `cnae_lists_export_csv_url` only on the certificate that owns that list. The two *_csv_url keys additionally require the export permission (admin), so a manager gets the show without them even when the file is attached — the same rule as the per-type shows. Each entry of `fields` is {id, name, display_name, hint, field_type, optional, order, has_answer_key, weight, marked_to_destroy, options: [{id, display_name, correct, requirement_type, reveals_other_fields}]}, ordered by `order` and with fields marked for destruction left out; `name` is the fixed internal identifier of the field, the key `document form-override` expects in `answers`; this is where the field_id consumed by every `settings supplier-field field ...` command comes from — no other command returns it, since `settings supplier-field field show` already needs a field id. Option ids come from here too, and also from that `field show`. `settings document list` stays thin (the item shape only), so a field beyond that list comes from this show. 404 Rails default {status, error} when the id is unknown OR belongs to another buyer (the lookup is scoped to the caller's buyer); 403 {error} when the policy denies access by role; 401 (empty body) when unauthenticated.",
+      "response": "200 with the attributes every type shares — {id, display_name, disabled, national_pj, national_pf, international, setting_grouper_id, type, type_humanize, order, name, hint, renew_at_in_days, block_supplier_on_expiry, default_responsible_party, send_document_reviewed_event, webhook_reference} plus a nested setting_document_review {id, review_type, review_type_humanize, automatic_review_rule, on_supplier_skip, effective_on_supplier_skip, resend_on_refusal, expires_on_in_days} — `review_type_humanize` is the label the screen shows (`manual_review` reads as 'Humana'), `on_supplier_skip` is the stored rule for when the supplier refuses to send the document (`manual_review`, `automatic_approval` or `automatic_refusal`) — the value `update-review` writes and the one to send back —, `effective_on_supplier_skip` is the rule that actually applies and the one the screen shows: `automatic_approval` whenever `review_type` is `automatic_approval`, the stored `on_supplier_skip` otherwise; and `resend_on_refusal` is whether a review that refuses the document (reprovação) asks the supplier to send it again and `support_materials` — the support material (Material de apoio) the supplier sees under the hint, a list of {id, kind, label, url}, where `kind` is `link` or `file`, `url` is the external link or the attached file's download url, and a null `label` shows as 'visualize aqui'; it is an empty list on documents without support material. `name` is the fixed internal identifier of the document (e.g. CND_FEDERAL), not the editable label. `default_responsible_party` answers who fills the document by default and reads back as `supplier`, `buyer` or `external_source` — the last one meaning the Linkana issues the Certificado automatically from an external source, and it is assigned by the Linkana, never sent by a caller. A Certificado (certificate) also carries `fallback_responsible_party_rule` — what happens when the certificate cannot be issued at all (`mark_unavailable`, `supplier`, `buyer` or `refuse`; `mark_unavailable` only on CND_STATE and CDA_STATE), written by `settings document update-attrs`. An Informações bancárias document also carries `allow_pf_bank_account` — whether a PJ supplier may declare a PF (CPF) bank account on it —, written by `settings document update-attrs` too. The review `id` is what makes an update EDIT the review instead of replacing it, so read it here before any command that sends setting_document_review_attributes. SIX keys are conditional, and their absence is the document's type or the caller's role — never an error to retry: `fields` and `setting_document_review.grade_threshold` come only for a Formulário; `fallback_responsible_party_rule` only for a catalog CND_STATE, CDA_STATE or CENPROT whose default_responsible_party is not the supplier, with emission automation; `allow_pf_bank_account` only for an Informações bancárias document; `restriction_lists_export_csv_url` and `cnae_lists_export_csv_url` only on the certificate that owns that list. The two *_csv_url keys additionally require the export permission (admin), so a manager gets the show without them even when the file is attached — the same rule as the per-type shows. Each entry of `fields` is {id, name, display_name, hint, field_type, optional, order, has_answer_key, weight, marked_to_destroy, options: [{id, display_name, correct, requirement_type, reveals_other_fields}]}, ordered by `order` and with fields marked for destruction left out; `name` is the fixed internal identifier of the field, the key `document form-override` expects in `answers`; this is where the field_id consumed by every `settings supplier-field field ...` command comes from — no other command returns it, since `settings supplier-field field show` already needs a field id. Option ids come from here too, and also from that `field show`. `settings document list` stays thin (the item shape only), so a field beyond that list comes from this show. 404 Rails default {status, error} when the id is unknown OR belongs to another buyer (the lookup is scoped to the caller's buyer); 403 {error} when the policy denies access by role; 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm_settings/documents#show"
     },
@@ -2470,7 +2501,7 @@
           "name": "default_responsible_party",
           "type": "string",
           "required": false,
-          "desc": "Who fills the document by default. Send `supplier` or `buyer` — those are the only two values this command takes. A Consulta issued automatically by an external source reads back as `external_source`, which the Linkana assigns when it creates the document from the catalog and no caller is meant to write.",
+          "desc": "Who fills the document by default. Send `supplier` or `buyer` — those are the only two values this command takes. A Certificado issued automatically by an external source reads back as `external_source`, which the Linkana assigns when it creates the document from the catalog and no caller is meant to write.",
           "in": "body",
           "enum": [
             "supplier",
@@ -2481,7 +2512,7 @@
           "name": "fallback_responsible_party_rule",
           "type": "string",
           "required": false,
-          "desc": "Only meaningful for a catalog CND_STATE, CDA_STATE or CENPROT with emission automation whose default_responsible_party is not supplier: what to do when the certificate cannot be issued at all. A new CENPROT of a legal entity follows the saved rule, with the reason 'Consulta sem cobertura do provedor' in the review comment. `mark_unavailable` records it as unavailable (INFORMATIVE, with the reason in the review comment), with no pending item for anyone and no refusal in the risk, and is accepted only on CND_STATE and CDA_STATE — any other certificate answers 422. `supplier` asks the supplier for the document, `buyer` keeps it as the buyer's own pending upload, `refuse` records it as refused without asking the supplier (going through the review queue first when the buyer requires human confirmation of refusals). Defaults to buyer, and a Consulta estadual do catálogo nasce em supplier.",
+          "desc": "Only meaningful for a catalog CND_STATE, CDA_STATE or CENPROT with emission automation whose default_responsible_party is not supplier: what to do when the certificate cannot be issued at all. A new CENPROT of a legal entity follows the saved rule, with the reason 'Consulta sem cobertura do provedor' in the review comment. `mark_unavailable` records it as unavailable (INFORMATIVE, with the reason in the review comment), with no pending item for anyone and no refusal in the risk, and is accepted only on CND_STATE and CDA_STATE — any other certificate answers 422. `supplier` asks the supplier for the document, `buyer` keeps it as the buyer's own pending upload, `refuse` records it as refused without asking the supplier (going through the review queue first when the buyer requires human confirmation of refusals). Defaults to buyer; a state Certificado from the catalog starts as supplier.",
           "in": "body",
           "enum": [
             "mark_unavailable",
@@ -2546,6 +2577,13 @@
           "in": "body"
         },
         {
+          "name": "expiry_block_reason_id",
+          "type": "string",
+          "required": false,
+          "desc": "Block reason used when the document expires (id of a reason in Configurações › Cadastro › Bloqueio). Optional here, unlike the screen: without it the expiry blocks with the reason 'Outros'.",
+          "in": "body"
+        },
+        {
           "name": "setting_document_review_attributes",
           "type": "object",
           "required": false,
@@ -2587,7 +2625,7 @@
           "in": "body"
         }
       ],
-      "response": "200 with the same payload as `settings document show`. 422 {errors} when review_type, automatic_review_rule or on_supplier_skip is outside its enum, or when the request CHANGES review_type to one that does not apply to the document type, to answer_key on a form without an answer key (grade_threshold still 0; the answer key screen sets it above 0) or to ocr without the Linkana AI configured (an ocr_config and at least one condition, set up by the Linkana) — a review saved before these rules keeps saving while its review_type is left unchanged (Formulário: manual_review, answer_key, automatic_approval, ocr; Informações bancárias: manual_review, automatic_approval, pix; Demonstrações financeiras: manual_review, automatic_approval, ocr; Consulta and Base pública: manual_review only); 404 Rails default {status, error} when the document id is unknown or from another buyer, when setting_grouper_id belongs to another buyer, or when the nested review id belongs to another document; 400 Rails default {status, error} when the `setting_document` root is missing from the body; 403 {error} for a role below admin; 401 (empty body) when unauthenticated.",
+      "response": "200 with the same payload as `settings document show`. 422 {errors} when review_type, automatic_review_rule or on_supplier_skip is outside its enum, or when the request CHANGES review_type to one that does not apply to the document type, to answer_key on a form without an answer key (grade_threshold still 0; the answer key screen sets it above 0) or to ocr without the Linkana AI configured (an ocr_config and at least one condition, set up by the Linkana) — a review saved before these rules keeps saving while its review_type is left unchanged (Formulário: manual_review, answer_key, automatic_approval, ocr; Informações bancárias: manual_review, automatic_approval, pix; Demonstrações financeiras: manual_review, automatic_approval, ocr; Certificado and Base pública: manual_review only); 404 Rails default {status, error} when the document id is unknown or from another buyer, when setting_grouper_id belongs to another buyer, or when the nested review id belongs to another document; 400 Rails default {status, error} when the `setting_document` root is missing from the body; 403 {error} for a role below admin; 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm_settings/documents_reviews#update"
     },
@@ -3581,7 +3619,7 @@
           "name": "default_responsible_party",
           "type": "string",
           "required": false,
-          "desc": "Who is expected to fill the form by default: `supplier` or `buyer`. The third value a document can read back, `external_source`, is assigned by the Linkana to a Consulta issued automatically by an external source and has no meaning for a form.",
+          "desc": "Who is expected to fill the form by default: `supplier` or `buyer`. The third value a document can read back, `external_source`, is assigned by the Linkana to a Certificado issued automatically by an external source and has no meaning for a form.",
           "in": "body"
         },
         {
@@ -3742,7 +3780,7 @@
         "create"
       ],
       "summary": "Add a field (question) to a form",
-      "description": "Adds a field (question) to a supplier form. supplier_field_id is the id of the form, from `settings document list`. `name` and `order` are assigned by the server (a UUID and last position) — do not send them. Creating a field enqueues a job that adds it retroactively to the suppliers' existing answers. Field types that carry options (check_box, radio_button, select) REQUIRE at least 2 options in the same call, otherwise the response is 422. field_type other_fields_visibility_condition creates the visibility condition (Condição de exibição): a question whose answer shows or hides every other question of the form. It takes exactly 2 options — the first one shows the other questions, the second hides them —, is always required, always becomes the first question of the form, and turns every other question of the form required; a form accepts only one (a second answers 422), and it is only available to companies that have the feature enabled (403 otherwise). Requires the admin role or above; forms created from the Linkana template refuse new fields (403).",
+      "description": "Adds a field (question) to a supplier form. supplier_field_id is the id of the form, from `settings document list`. `name` and `order` are assigned by the server (a UUID and last position) — do not send them. Creating a field enqueues a job that adds it retroactively to the suppliers' existing answers. Field types that carry options (check_box, radio_button, select) REQUIRE at least 2 options in the same call, otherwise the response is 422. field_type other_fields_visibility_condition creates the visibility condition (Condição de exibição): a question whose answer shows or hides every other question of the form. It takes exactly 2 options — the first one shows the other questions, the second hides them —, is always required, always becomes the first question of the form, and turns every other question of the form required; a form accepts only one (a second answers 422). Requires the admin role or above; forms created from the Linkana template refuse new fields (403).",
       "method": "POST",
       "path": "/srm_settings/supplier_fields/:supplier_field_id/fields",
       "path_params": [
@@ -3801,7 +3839,7 @@
           "item": "object"
         }
       ],
-      "response": "200 with the created field in the same shape as `settings supplier-field field show`. 422 {errors} on validation (blank display_name, invalid field_type, fewer than 2 options on a type that requires them, or a second visibility condition in the form); 404 Rails default {status, error} when supplier_field_id is unknown or belongs to another buyer; 400 Rails default {status, error} when the setting_form_field root is missing; 403 {error} when the policy denies access (requires admin, the form must not come from the template, and the visibility condition requires the feature enabled for the company); 401 (empty body) when unauthenticated.",
+      "response": "200 with the created field in the same shape as `settings supplier-field field show`. 422 {errors} on validation (blank display_name, invalid field_type, fewer than 2 options on a type that requires them, or a second visibility condition in the form); 404 Rails default {status, error} when supplier_field_id is unknown or belongs to another buyer; 400 Rails default {status, error} when the setting_form_field root is missing; 403 {error} when the policy denies access (requires admin, and the form must not come from the template); 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm_settings/supplier_fields_fields#create"
     },
@@ -4304,6 +4342,18 @@
           ]
         },
         {
+          "name": "responsible_party",
+          "type": "string",
+          "required": false,
+          "desc": "Only the documents whose next step is on this party: `supplier` waits for the supplier to send it, `buyer` for the buyer and `external_source` for the external source (a certificate the system issues). Any other value is ignored and lists every party.",
+          "in": "query",
+          "enum": [
+            "supplier",
+            "buyer",
+            "external_source"
+          ]
+        },
+        {
           "name": "display_name",
           "type": "string",
           "required": false,
@@ -4329,7 +4379,7 @@
           "in": "query"
         }
       ],
-      "response": "200 with one page of {id, previous_document_id, supplier_id, type, display_name, setting_document_id, state, should_resend, responsible_party, expires_on, renew_at, update_requested, new_requested_comment, supplier_related_party_id, applicability:{pj, pf, international}, latest_review:{state, trigger, reviewer_comment, reviewer_refusal_reason, created_at} or null}, plus the pagy headers (`total-count`, `total-pages`, `current-page`, `page-items`). `type` is one of FormGroup (Formulário), Check (Base pública), Certificate (Consulta), BankInformation (Informações bancárias) and FinancialStatement; `setting_document_id` is the id of the document in `settings document list`. `previous_document_id` is always null here. `responsible_party` is `supplier`, `buyer` or `external_source`. `update_requested` is true when someone asked the supplier for an update that is still open. `applicability` tells which kinds of supplier the document applies to: national company (pj), national individual (pf) and international. A page past the last one returns an empty array (still 200). 400 {error} when --page is not a positive integer. 404 Rails default {status, error} when the supplier (or the related party) is unknown OR belongs to another buyer. 403 {error} when the role is below observer. 401 (empty body) when unauthenticated.",
+      "response": "200 with one page of {id, previous_document_id, supplier_id, type, display_name, setting_document_id, state, should_resend, responsible_party, expires_on, renew_at, update_requested, new_requested_comment, supplier_related_party_id, applicability:{pj, pf, international}, latest_review:{state, trigger, reviewer_comment, reviewer_refusal_reason, created_at} or null}, plus the pagy headers (`total-count`, `total-pages`, `current-page`, `page-items`). `type` is one of FormGroup (Formulário), Check (Base pública), Certificate (Certificado), BankInformation (Informações bancárias) and FinancialStatement; `setting_document_id` is the id of the document in `settings document list`. `previous_document_id` is always null here. `responsible_party` is `supplier`, `buyer` or `external_source`. `update_requested` is true when someone asked the supplier for an update that is still open. `applicability` tells which kinds of supplier the document applies to: national company (pj), national individual (pf) and international. A page past the last one returns an empty array (still 200). 400 {error} when --page is not a positive integer. 404 Rails default {status, error} when the supplier (or the related party) is unknown OR belongs to another buyer. 403 {error} when the role is below observer. 401 (empty body) when unauthenticated.",
       "auth": "pat",
       "controller": "srm/suppliers/documents#index"
     },
