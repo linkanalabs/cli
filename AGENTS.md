@@ -159,8 +159,8 @@ list.
 - `internal/commands/manifest_source.go` — `wantsFreshManifest(args)` decides
   from the raw args (the tree exists before cobra picks the command): `version`,
   `--version`, `config`, `auth`, `doctor`, `update` and `completion` never ask the
-  backend. The token is the live impersonation, else the stored one; an expired
-  impersonation means no fetch. `LK_NO_REMOTE_MANIFEST=1` turns the fetch off;
+  backend. The token is the live impersonation, else `LK_TOKEN`, else the stored
+  one; an expired impersonation means no fetch. `LK_NO_REMOTE_MANIFEST=1` turns the fetch off;
   the tests' `TestMain` sets it and points `XDG_STATE_HOME` at a temp dir.
 - `internal/commands/cli_search.go` — `lk cli search "<task>"`: scores every
   runnable command (dynamic and manual) — name 10, name prefix 6, summary 3, long
@@ -179,8 +179,9 @@ list.
   arrays as `name[]`) or body (`in: body`, wrapped in `body_root`) →
   `client.Do` (inherits the Bearer token and the `.json` suffix). 2xx → raw JSON on
   stdout; 401 → login hint; non-2xx → body on stderr + exit 1.
-- `lk version` shows `manifest: <generated_at> (<source>, <origin>)`, origin
-  being `embedded`, `cache` or `backend`.
+- `lk version` shows `manifest: <generated_at> (<source>, <origin>)`. It never
+  asks the backend, so its origin is `cache` or `embedded`; `backend` is the
+  origin only inside a command that has just fetched.
 - `SURFACE.txt` at the root is the golden of the full command tree; the
   `TestSurfaceGolden` test compares and regenerates with
   `go test ./internal/commands -run TestSurfaceGolden -update`. Changed the
