@@ -178,3 +178,39 @@ func TestTokensStripAccentsAndPlurals(t *testing.T) {
 		t.Errorf("tokens = %q", got)
 	}
 }
+
+const keywordManifest = `{"manifest_version":1,"generated_at":"2026-12-17T00:00:00Z","source":"linkanalabs/linkana@backend",
+"endpoints":[
+{"command":["admin","buyer-contracted-module","update"],"summary":"Turn a contracted module of a buyer on or off","keywords":["ligar","desligar","módulo contratado"],"method":"PATCH","path":"/avo/api/resources/v1/buyer_contracted_modules/:id","path_params":["id"],"params":[],"response":"200"},
+{"command":["gadget","list"],"summary":"List the buyer's gadgets","method":"GET","path":"/srm/gadgets","path_params":[],"params":[],"response":"200"}]}`
+
+func TestCliSearchMatchesThePortugueseKeywordsOfACommand(t *testing.T) {
+	m, err := manifest.Parse([]byte(keywordManifest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	swapManifest(t, m, nil)
+
+	results := searchJSON(t, "ligar módulos contratados")
+
+	if len(results) != 1 || results[0].Command != "admin buyer-contracted-module update" {
+		t.Errorf("results = %v", commandsOf(results))
+	}
+}
+
+func TestCliSearchRanksAKeywordBelowTheNameAndAboveTheSummary(t *testing.T) {
+	name := map[string]bool{"module": true}
+	keywords := map[string]bool{"ligar": true}
+	summary := map[string]bool{"turn": true}
+	long := map[string]bool{}
+
+	got := []int{
+		termWeight("module", name, keywords, summary, long),
+		termWeight("ligar", name, keywords, summary, long),
+		termWeight("turn", name, keywords, summary, long),
+	}
+
+	if got[0] <= got[1] || got[1] <= got[2] {
+		t.Errorf("weights name, keyword, summary = %v", got)
+	}
+}

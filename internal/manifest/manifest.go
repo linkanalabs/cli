@@ -46,14 +46,20 @@ type Endpoint struct {
 	Command     []string `json:"command"`
 	Summary     string   `json:"summary"`
 	Description string   `json:"description"`
-	Method      string   `json:"method"`
-	Path        string   `json:"path"`
-	PathParams  []string `json:"path_params"`
-	BodyRoot    string   `json:"body_root"`
-	Params      []Param  `json:"params"`
-	Response    string   `json:"response"`
-	Auth        string   `json:"auth"`
-	Controller  string   `json:"controller"`
+
+	// Keywords are the words a person would use for the task in Portuguese,
+	// which the English name and summary do not carry. Only `lk cli search`
+	// reads them.
+	Keywords []string `json:"keywords,omitempty"`
+
+	Method     string   `json:"method"`
+	Path       string   `json:"path"`
+	PathParams []string `json:"path_params"`
+	BodyRoot   string   `json:"body_root"`
+	Params     []Param  `json:"params"`
+	Response   string   `json:"response"`
+	Auth       string   `json:"auth"`
+	Controller string   `json:"controller"`
 
 	// Pagination is set when the endpoint's JSON is paged. It is a capability,
 	// not a param: the executor derives --page/--all from it, so a paged
