@@ -71,6 +71,9 @@ func newDynamicCmd(e *manifest.Endpoint) *cobra.Command {
 		Args:  cobra.ExactArgs(len(e.PathParams)),
 		RunE:  runDynamic(e),
 	}
+	if len(e.Keywords) > 0 {
+		cmd.Annotations = map[string]string{annotationKeywords: strings.Join(e.Keywords, " ")}
+	}
 	for i := range e.Params {
 		addDynamicFlag(cmd, &e.Params[i])
 	}

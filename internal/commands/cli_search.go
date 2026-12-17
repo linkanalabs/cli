@@ -13,10 +13,16 @@ import (
 
 const defaultSearchLimit = 5
 
+// annotationKeywords carries a manifest endpoint's keywords on its cobra
+// command, the only place the search reads a command from.
+const annotationKeywords = "lk.keywords"
+
 // Weights of a query term found in each part of a command: the name says what
-// the command is, the summary what it does, the long help everything else.
+// the command is, the keywords are the Portuguese words the backend chose for
+// the task, the summary says what it does, the long help everything else.
 const (
 	weightNameExact  = 10
+	weightKeyword    = 8
 	weightNamePrefix = 6
 	weightSummary    = 3
 	weightLong       = 1
@@ -147,23 +153,26 @@ func commandName(c, root *cobra.Command) string {
 // (the word itself and its synonyms) reaches in the command.
 func scoreCommand(c, root *cobra.Command, terms [][]string) int {
 	name := tokenSet(strings.ReplaceAll(commandName(c, root), "-", " "))
+	keywords := tokenSet(c.Annotations[annotationKeywords])
 	summary := tokenSet(c.Short)
 	long := tokenSet(c.Long)
 	score := 0
 	for _, forms := range terms {
 		best := 0
 		for _, f := range forms {
-			best = max(best, termWeight(f, name, summary, long))
+			best = max(best, termWeight(f, name, keywords, summary, long))
 		}
 		score += best
 	}
 	return score
 }
 
-func termWeight(term string, name, summary, long map[string]bool) int {
+func termWeight(term string, name, keywords, summary, long map[string]bool) int {
 	switch {
 	case name[term]:
 		return weightNameExact
+	case keywords[term]:
+		return weightKeyword
 	case hasPrefixToken(name, term):
 		return weightNamePrefix
 	case summary[term]:
